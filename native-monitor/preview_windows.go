@@ -23,12 +23,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	brightness := 160
 	state := APIState{Version: 2, ServerTime: float64(time.Now().Unix()), Metrics: Metrics{
 		Timestamp: float64(time.Now().Unix()), UptimeSeconds: 93784, CPUTempC: 67, CPUPowerW: 74, CPUPercent: 58, CPUGHz: 5.21,
 		GPUPowerW: 186, GPUPercent: 97, GPUMHz: 2890, GPUTempC: 71, GPUMemoryGB: 7.4, MemoryPercent: 56, MemoryUsedGB: 17.9, MemoryTotalGB: 31.9,
 		DiskReadMBps: 3.6, DiskWriteMBps: 14.5, NetDownMbps: 18.2, NetUpMbps: 2.7, GatewayLatencyMS: 2, AIDAAgeSeconds: 1, GatewayIP: "192.0.2.1",
-	}, Lighting: LightingState{Requested: "constant", Effective: "constant", Status: "已连接", Color: []int{255, 80, 17}, Brightness: &brightness}}
+	}, Lighting: LightingState{Available: false, Provider: "none"}}
 	history := make([]HistorySample, 0, 30)
 	for i := 0; i < 30; i++ {
 		m := state.Metrics

@@ -145,7 +145,7 @@ def export_fonts(regular_source: Path, bold_source: Path) -> None:
     subset_font(regular_source, FONTS / "regular.ttf", runtime_text)
     subset_font(bold_source, FONTS / "bold.ttf", runtime_text)
     manifest = {
-        "version": 2,
+        "version": 3,
         "templates": ["overview", "cpu", "gpu", "network", "settings"],
         "logical_size": [1024, 758],
         "font": "Noto Sans CJK SC subsets (SIL Open Font License 1.1)",

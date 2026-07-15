@@ -2,6 +2,9 @@ param(
     [string]$Aida64Path,
     [string]$KindleDrive,
     [int]$Port = 8765,
+    [switch]$EnableColorfulLighting,
+    # Retained for command-line compatibility. Lighting is now opt-in, so this
+    # switch has no effect unless combined with the conflicting opt-in switch.
     [switch]$SkipLighting,
     [switch]$KindleOnly
 )
@@ -116,6 +119,9 @@ if ($KindleOnly) {
     $config = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
 }
 else {
+    if ($EnableColorfulLighting -and $SkipLighting) {
+        throw 'Use either -EnableColorfulLighting or -SkipLighting, not both.'
+    }
     $python = Find-Python
     if (-not $python) {
         $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
@@ -137,20 +143,25 @@ else {
     $aidaExe = Find-Aida64 $Aida64Path
     $aidaIni = Join-Path (Split-Path $aidaExe) 'aida64.ini'
     if (-not (Test-Path -LiteralPath $aidaIni)) { throw "AIDA64 INI was not found: $aidaIni" }
-    $lighting = (-not $SkipLighting) -and (Test-Path -LiteralPath 'C:\Program Files\iGameCenter')
+    $igamePath = 'C:\Program Files\iGameCenter'
+    if ($EnableColorfulLighting -and -not (Test-Path -LiteralPath $igamePath)) {
+        throw "The optional Colorful iGame/自在星球 adapter was requested, but iGame Center was not found: $igamePath"
+    }
+    $lightingProvider = if ($EnableColorfulLighting) { 'colorful_igame' } else { 'none' }
     $config = [ordered]@{
-        version = 1
+        version = 2
         install_root = $root
         aida_exe = $aidaExe
         aida_ini = $aidaIni
         port = $Port
-        lighting_enabled = $lighting
+        lighting_provider = $lightingProvider
+        lighting_enabled = [bool]$EnableColorfulLighting
     }
     $config | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $configPath -Encoding UTF8
 
     $adminScript = Join-Path $root 'install-admin.ps1'
     $arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $adminScript + '" -Port ' + $Port
-    if ($lighting) { $arguments += ' -EnableLighting' }
+    if ($EnableColorfulLighting) { $arguments += ' -EnableColorfulLighting' }
     $elevated = Start-Process `
         -FilePath 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' `
         -ArgumentList $arguments `

@@ -17,8 +17,10 @@ repository. Users must supply their own properly licensed installation.
 ## iGame Center / 自在星球
 
 Colorful iGame Center and its assemblies are proprietary and are not included.
-The optional lighting bridge is compiled locally against assemblies from the
-user's existing installation.
+The core monitor does not require, detect, or invoke them. The explicitly
+enabled optional adapter in `integrations/colorful-igame/` is compiled locally
+against assemblies from the user's existing installation. This adapter is not
+a generic RGB or cross-vendor lighting implementation.
 
 ## Kindle jailbreak components
 

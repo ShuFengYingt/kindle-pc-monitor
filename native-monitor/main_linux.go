@@ -225,13 +225,16 @@ func (app *App) setSettings(settings Settings) error {
 func (app *App) fetchState() (APIState, error) {
 	app.mu.Lock()
 	mode := app.settings.LightingMode
+	lightingAvailable := app.state.Lighting.Available
 	app.mu.Unlock()
 	parsed, err := url.Parse(app.serverURL)
 	if err != nil {
 		return APIState{}, err
 	}
 	query := parsed.Query()
-	query.Set("lighting_mode", mode)
+	if lightingAvailable {
+		query.Set("lighting_mode", mode)
+	}
 	query.Set("client", "kindle-native-2")
 	parsed.RawQuery = query.Encode()
 	response, err := app.client.Get(parsed.String())
@@ -474,6 +477,7 @@ func (app *App) handleTap(lx, ly int) (bool, error) {
 	app.mu.Lock()
 	view := app.view
 	settings := app.settings
+	lightingAvailable := app.state.Lighting.Available
 	app.mu.Unlock()
 	if view == "settings" {
 		if ly < 78 {
@@ -523,6 +527,9 @@ func (app *App) handleTap(lx, ly int) (bool, error) {
 			return false, app.setSettings(settings)
 		}
 		if ly >= 548 && ly <= 665 {
+			if !lightingAvailable {
+				return false, nil
+			}
 			if lx >= 35 && lx <= 492 {
 				settings.LightingMode = "constant"
 			} else if lx >= 532 && lx <= 990 {

@@ -24,13 +24,16 @@ API_VERSION = 2
 
 def state_payload(sampler: base.Sampler) -> bytes:
     metrics = sampler.snapshot()
-    requested, effective, status, error = ui.lighting.snapshot()
-    preset_mode, color, brightness = ui.read_igame_preset()
+    available = ui.lighting_available()
+    requested, effective, status, error = ui.lighting.snapshot() if available else ("", "", "未启用", "")
+    preset_mode, color, brightness = ui.read_igame_preset() if available else ("unknown", None, None)
     payload = {
         "version": API_VERSION,
         "server_time": time.time(),
         "metrics": asdict(metrics),
         "lighting": {
+            "available": available,
+            "provider": ui.LIGHTING_PROVIDER,
             "requested": requested,
             "effective": effective,
             "status": status,
@@ -60,7 +63,7 @@ class NativeHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/v1/state":
             mode = query.get("lighting_mode", [""])[0].lower()
-            if mode in {"constant", "immersive"}:
+            if ui.lighting_available() and mode in {"constant", "immersive"}:
                 ui.lighting.request(mode)
             try:
                 payload = state_payload(self.sampler)

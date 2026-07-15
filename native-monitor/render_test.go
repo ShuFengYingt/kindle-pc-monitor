@@ -18,7 +18,21 @@ func testState() APIState {
 			DiskReadMBps: 3.6, DiskWriteMBps: 14.5, NetDownMbps: 18.2, NetUpMbps: 2.7,
 			GatewayLatencyMS: 2, AIDAAgeSeconds: 1, GatewayIP: "192.0.2.1",
 		},
-		Lighting: LightingState{Requested: "constant", Status: "已连接", Color: []int{255, 80, 17}, Brightness: &brightness},
+		Lighting: LightingState{Available: true, Provider: "colorful_igame", Requested: "constant", Status: "已连接", Color: []int{255, 80, 17}, Brightness: &brightness},
+	}
+}
+
+func TestSettingsWithoutLightingAdapter(t *testing.T) {
+	assets := filepath.Join("..", "kindle-extension", "pcmonitor", "assets")
+	renderer, err := NewRenderer(assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := testState()
+	state.Lighting = LightingState{Available: false, Provider: "none"}
+	img := renderer.Render("settings", state, Settings{RefreshDelay: 2, FullEvery: 600, Brightness: 12}, nil)
+	if img.Bounds().Dx() != logicalWidth || img.Bounds().Dy() != logicalHeight {
+		t.Fatalf("settings bounds = %v", img.Bounds())
 	}
 }
 

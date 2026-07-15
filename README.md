@@ -1,12 +1,12 @@
 # Kindle PC Monitor
 
-把闲置的 Kindle Paperwhite 2 变成低功耗、横屏、可触控的电脑性能监控屏。
+把闲置 Kindle 变成低功耗、横屏、可触控的电脑性能监控屏。核心监控链路不依赖显卡、主板或灯光外设厂商的软件。
 
 ![Kindle PC Monitor overview](docs/overview.png)
 
 Windows 端只采集并提供约 750 B 的 JSON；布局、曲线、文字和 PNG 编码全部在 Kindle 本地完成。电脑关机或网络断开后，Kindle 自动切换为离线时钟，电脑恢复后自动回到监控页面。
 
-> 本项目不会越狱 Kindle，也不包含任何越狱包、固件、KUAL/MRPI 或 AIDA64/iGame Center 文件。请自行确认设备、软件许可和操作风险。
+> 本项目不会越狱 Kindle，也不包含任何越狱包、固件、KUAL/MRPI、AIDA64 或外设厂商文件。请自行确认设备、软件许可和操作风险。
 
 ## 功能
 
@@ -17,7 +17,7 @@ Windows 端只采集并提供约 750 B 的 JSON；布局、曲线、文字和 PN
 - 网络：上下行速率、网关延迟和 60 秒曲线。
 - Kindle 触控：CPU/GPU/网络详情、刷新频率、全刷周期、亮度和退出。
 - 离线模式：电脑不可用时显示本地时钟，在线后自动恢复。
-- 可选灯光：七彩虹自在星球“常量”和“沉浸”模式切换。
+- 可选扩展：厂商灯光适配器默认关闭；仓库目前仅附带七彩虹 iGame Center / 自在星球适配器。
 - 静默自启：AIDA64 在非交互 S4U 会话运行，不弹窗口或终端。
 
 ## 前置条件
@@ -26,7 +26,6 @@ Windows 端只采集并提供约 750 B 的 JSON；布局、曲线、文字和 PN
 - 已安装并持有有效许可的 AIDA64；已在“外部应用程序”中允许注册表输出也可以，安装器会重新配置所需项目。
 - 已越狱并安装 KUAL 的 Kindle。实机测试环境为 Kindle Paperwhite 2、固件 `5.12.2.2`。
 - 电脑与 Kindle 位于同一个可信局域网。
-- 可选：已安装七彩虹 iGame Center / 自在星球（默认路径 `C:\Program Files\iGameCenter`）。
 
 安装器会自动创建 Python 虚拟环境；如果系统没有 Python 3.11+，且存在 `winget`，会自动安装 Python 3.13。
 
@@ -42,6 +41,14 @@ Windows 端只采集并提供约 750 B 的 JSON；布局、曲线、文字和 PN
 Set-ExecutionPolicy -Scope Process Bypass
 .\Install.ps1
 ```
+
+默认安装只部署性能监控，不检测、不安装也不调用任何厂商灯光软件。若电脑已安装七彩虹 iGame Center / 自在星球，并且确实需要从 Kindle 切换其“常量/沉浸”模式，可显式启用附带适配器：
+
+```powershell
+.\Install.ps1 -EnableColorfulLighting
+```
+
+该适配器仅支持默认目录 `C:\Program Files\iGameCenter` 下的七彩虹软件，不兼容 OpenRGB、SignalRGB、华硕 Armoury Crate 或其他品牌灯控程序。其他用户无需启用。
 
 若自动定位不到 AIDA64：
 
@@ -60,7 +67,7 @@ Kindle 没有在安装时连接也不影响电脑端部署。之后连接 USB，
 1. 创建 `.venv` 并安装 `Pillow`、`psutil`。
 2. 备份并优化 AIDA64 INI，只输出页面使用的 18 项传感器。
 3. 删除/禁用 AIDA 自带的重复开机任务，注册 `KindleMonitor-AIDA64` S4U 静默任务。
-4. 注册 `KindleMonitor-Server`、本地子网防火墙规则和可选灯光任务。
+4. 注册 `KindleMonitor-Server` 和仅限本地子网的防火墙规则；只有显式启用适配器时才创建厂商灯光任务。
 5. 检测电脑局域网 IPv4，写入 Kindle 的 `server_url.txt`。
 6. 只同步发布清单中的 KUAL 扩展、ARM 客户端、模板和字体，不覆盖 Kindle 已有的显示设置。
 
@@ -86,7 +93,8 @@ Kindle 没有在安装时连接也不影响电脑端部署。之后连接 USB，
 | 不出现残影 | 高频全刷会闪烁 | 局部刷新 + 可配置 2.5/5/10 分钟全刷 |
 | 可直接触控设置 | Kindle 原主页会抢占触摸事件 | 原生进程独占触摸设备，坐标按横屏方向转换 |
 | 开机完全静默 | AIDA GUI 会短暂弹窗 | S4U Session 0 任务与桌面 Session 隔离 |
-| 可公开分发 | 厂商 DLL、AIDA、微软雅黑均不可再分发 | 厂商组件现场引用；使用 OFL 的 Noto 字体子集 |
+| 厂商功能不能污染通用部署 | 不同品牌灯控 API 完全不同 | 核心默认禁用灯光；厂商能力放进显式启用的独立适配器 |
+| 可公开分发 | 厂商 DLL、AIDA、微软雅黑均不可再分发 | 厂商组件不入库、现场引用；使用 OFL 的 Noto 字体子集 |
 
 ## 技术路线
 
@@ -98,8 +106,9 @@ flowchart LR
     K --> R["本地模板 + 字体 + 曲线合成"]
     R --> E["eips 局刷 / 定时全刷"]
     T["触摸设备"] --> K
-    K -->|"灯光模式请求"| B
-    B -->|"计划任务"| L["可选 iGame 灯光桥"]
+    K -.->|"可选模式请求"| B
+    B -.->|"仅显式启用时"| P["可选厂商适配器"]
+    P -.-> L["七彩虹 iGame / 自在星球"]
     X["PC 离线"] --> C["Kindle 本地时钟"]
     C -->|"轮询恢复"| K
 ```
@@ -120,11 +129,12 @@ flowchart LR
 - supervisor 在原生进程异常退出时 2 秒后重启；主动退出会写停止标记并返回 Kindle 首页。
 - 连续三次无法连接电脑后进入本地时钟，每分钟更新；后台继续探测 API，恢复后立即全刷监控页。
 
-### 灯光桥
+### 可选厂商适配器
 
-- 只发布 `igame-lighting-bridge.v6.cs`。
-- 安装时使用系统 .NET Framework C# 编译器，引用用户现有 iGame Center 程序集。
-- 高权限灯光操作封装为两个短生命周期计划任务；HTTP 服务不能传入任意命令。
+- 核心安装不需要任何灯光软件，API 会返回 `lighting.available=false`，Kindle 设置页显示“未启用厂商适配器”且不会响应灯光按钮。
+- 当前仓库只附带 `integrations/colorful-igame/`，它明确限定七彩虹 iGame Center / 自在星球，不代表通用 RGB 控制能力。
+- 使用 `-EnableColorfulLighting` 后，安装器才会用系统 .NET Framework C# 编译器引用用户现有的 iGame Center 程序集。
+- 高权限厂商调用封装为两个固定、短生命周期计划任务；HTTP 服务不能传入任意命令。未来可按相同边界添加其他厂商适配器。
 
 ## 实现思路
 
@@ -164,7 +174,7 @@ flowchart LR
 - API 无身份验证，只应运行在可信局域网。
 - 安装器创建的防火墙规则限制为 `LocalSubnet`，不会主动建立公网服务。
 - 不要在路由器上映射端口 `8765`。
-- `/api/v1/state` 仅返回硬件指标和局域网地址；可选灯光请求只能选择 `constant`/`immersive` 两个固定任务。
+- `/api/v1/state` 仅返回硬件指标和局域网地址。默认不接受灯光操作；显式启用七彩虹适配器后也只能选择 `constant`/`immersive` 两个固定任务。
 - 任务名称和安装路径写入本机 `config.local.json`，该文件已被 `.gitignore` 排除。
 
 ## 开发与构建
@@ -205,11 +215,11 @@ go build -trimpath -ldflags='-s -w' -o ..\kindle-extension\pcmonitor\bin\clock-r
 ```text
 Install.ps1 / Install.cmd       一键安装入口
 monitor_server_native.py        JSON API
-monitor_server*.py              采样、兼容渲染和灯光状态
+monitor_server*.py              采样、兼容渲染与可选扩展接口
 native-monitor/                 Kindle 原生渲染器源码与测试
 clock-render/                   PC 离线时钟源码
 kindle-extension/pcmonitor/     可直接同步的 KUAL 扩展
-igame-lighting-bridge.v6.cs     可选自在星球桥接源码
+integrations/colorful-igame/    可选七彩虹 iGame / 自在星球适配器
 ```
 
 ## 许可证
