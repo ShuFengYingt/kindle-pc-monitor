@@ -1,0 +1,64 @@
+# Local runtime and generated configuration
+.venv/
+__pycache__/
+*.py[cod]
+config.local.json
+.install-result.json
+*-result.txt
+*-output.txt
+*.log
+gh-auth-device.*
+aida-backups/
+
+# Local build toolchains and caches
+.tools/
+.cache-fonts/
+tools/
+touch-monitor/
+stage_*/
+.backup*/
+.agents/
+.patch_probe.txt
+
+# Downloaded third-party installers and test captures
+*.zip
+*.mobi
+*.csv
+*.exe
+Update_hotfix_universal.bin
+Filler.ps1
+grant-presentmon-access.ps1
+test-igame-lighting.ps1
+benchmark_render.py
+winterbreak2_local_server.py
+wb2_v1.0.0/
+
+# Historical implementation snapshots
+monitor_server.*.py
+igame-lighting-bridge.cs
+igame-lighting-bridge.v2.cs
+igame-lighting-bridge.v3.cs
+igame-lighting-bridge.v4.cs
+igame-lighting-bridge.v5.cs
+preview*.png
+served*.png
+native-preview*.png
+ship2-*.log
+
+# Local native build outputs
+native-monitor/native-monitor-preview.exe
+native-monitor/pcmonitor-native*
+clock-render/clock-render-preview.exe
+clock-render/main.fixed.go
+
+# Superseded Kindle-side snapshots; keep only the native runtime files
+kindle-extension/pcmonitor/settings.*.conf
+kindle-extension/pcmonitor/bin/backup*/
+kindle-extension/pcmonitor/bin/*.ready
+kindle-extension/pcmonitor/bin/*.*.sh
+kindle-extension/pcmonitor/bin/touch-monitor*
+kindle-extension/pcmonitor/bin/update-loop*
+
+# README media is intentionally tracked
+!docs/
+!docs/*.png

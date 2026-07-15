@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "templates": [
+    "overview",
+    "cpu",
+    "gpu",
+    "network",
+    "settings"
+  ],
+  "logical_size": [
+    1024,
+    758
+  ],
+  "font": "Noto Sans CJK SC subsets (SIL Open Font License 1.1)"
+}

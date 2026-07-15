@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "name": "PC Monitor",
+      "priority": 1,
+      "items": [
+        {
+          "name": "Start Landscape Left",
+          "priority": 1,
+          "action": "bin/start.sh",
+          "params": "L",
+          "exitmenu": true
+        },
+        {
+          "name": "Start Landscape Right",
+          "priority": 2,
+          "action": "bin/start.sh",
+          "params": "R",
+          "exitmenu": true
+        },
+        {
+          "name": "Stop Monitor",
+          "priority": 3,
+          "action": "bin/stop.sh",
+          "exitmenu": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+* text=auto
+
+# Kindle's BusyBox shell requires LF, including on Windows checkouts.
+*.sh text eol=lf
+*.conf text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.go text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+
+# Windows entry points keep native line endings.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+
+# Render assets and ARM executables must never be newline-normalized.
+*.png binary
+*.ttf binary
+kindle-extension/pcmonitor/bin/pcmonitor-native binary
+kindle-extension/pcmonitor/bin/clock-render binary
