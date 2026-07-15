@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import threading
 from pathlib import Path
@@ -10,8 +11,38 @@ import monitor_server as base
 
 
 ROOT = Path(__file__).resolve().parent
-BRIDGE = ROOT / "igame-lighting-bridge.exe"
+BRIDGE = Path(r"C:\Program Files\KindleMonitor\igame-lighting-bridge.exe")
 IGAME_CONFIG = Path(r"C:\Program Files\iGameCenter\CCData\Configs\GlobalLightingConfig.json")
+LOCAL_CONFIG = ROOT / "config.local.json"
+
+
+def configured_lighting_provider() -> str:
+    """Return the explicitly enabled optional adapter, or ``none``.
+
+    ``lighting_enabled`` is accepted for upgrades from the original release.
+    New installations write the named provider so additional adapters can be
+    added without changing the core monitor protocol.
+    """
+    override = os.environ.get("KINDLE_MONITOR_LIGHTING_PROVIDER", "").strip().lower()
+    if override in {"none", "colorful_igame"}:
+        return override
+    try:
+        config = json.loads(LOCAL_CONFIG.read_text(encoding="utf-8-sig"))
+        provider = str(config.get("lighting_provider", "")).strip().lower()
+        if provider:
+            return provider
+        if config.get("lighting_enabled") is True:
+            return "colorful_igame"
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    return "none"
+
+
+LIGHTING_PROVIDER = configured_lighting_provider()
+
+
+def lighting_available() -> bool:
+    return LIGHTING_PROVIDER == "colorful_igame"
 
 
 def read_igame_preset() -> tuple[str, tuple[int, int, int] | None, int | None]:
@@ -29,11 +60,11 @@ def read_igame_preset() -> tuple[str, tuple[int, int, int] | None, int | None]:
 
 class LightingController:
     def __init__(self) -> None:
-        detected, _, _ = read_igame_preset()
+        detected, _, _ = read_igame_preset() if lighting_available() else ("unknown", None, None)
         self.lock = threading.Lock()
         self.requested = detected if detected in {"constant", "immersive"} else "constant"
-        self.effective = detected
-        self.status = "已连接" if detected != "unknown" else "等待自在星球"
+        self.effective = detected if lighting_available() else ""
+        self.status = "已连接" if detected != "unknown" else "等待七彩虹自在星球" if lighting_available() else "未启用"
         self.error = ""
         self.worker: threading.Thread | None = None
 
@@ -97,8 +128,8 @@ lighting = LightingController()
 
 def lighting_signature() -> tuple[object, ...]:
     requested, effective, status, error = lighting.snapshot()
-    _, color, brightness = read_igame_preset()
-    return requested, effective, status, error, color, brightness
+    _, color, brightness = read_igame_preset() if lighting_available() else ("unknown", None, None)
+    return LIGHTING_PROVIDER, requested, effective, status, error, color, brightness
 
 
 def render_settings(
@@ -112,7 +143,7 @@ def render_settings(
     draw.rectangle((0, 0, base.WIDTH, 68), fill=0)
     base.put(draw, (20, 34), "‹ 返回总览", "body", "lm", 255)
     draw.line((158, 11, 158, 57), fill=255, width=2)
-    base.put(draw, (184, 34), "显示、刷新与灯光", "header", "lm", 255)
+    base.put(draw, (184, 34), "显示、刷新与扩展", "header", "lm", 255)
     base.put(draw, (1002, 34), "设置保存在 Kindle", "small", "rm", 255)
 
     base.put(draw, (35, 87), "全屏刷新间隔", "body")
@@ -145,18 +176,23 @@ def render_settings(
         base.setting_option(draw, box, title, subtitle, active)
 
     requested, effective, status, error = lighting.snapshot()
-    _, color, igame_brightness = read_igame_preset()
-    base.put(draw, (35, 522), "电脑灯光", "body")
-    if color is not None and igame_brightness is not None:
-        preset_text = f"自在星球 · RGB {color[0]}/{color[1]}/{color[2]} · 亮度 {igame_brightness}"
+    _, color, igame_brightness = read_igame_preset() if lighting_available() else ("unknown", None, None)
+    base.put(draw, (35, 522), "外设灯光（可选）", "body")
+    if lighting_available():
+        if color is not None and igame_brightness is not None:
+            preset_text = f"七彩虹自在星球 · RGB {color[0]}/{color[1]}/{color[2]} · 亮度 {igame_brightness}"
+        else:
+            preset_text = "七彩虹自在星球预设暂不可读"
+        status_text = f"{status} · {preset_text}"
+        if error:
+            status_text = f"{status} · {error}"
+        base.put(draw, (989, 522), status_text, "small", "ra")
+        base.setting_option(draw, (35, 548, 492, 650), "常量", "跟随自在星球静态预设", requested == "constant")
+        base.setting_option(draw, (532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", requested == "immersive")
     else:
-        preset_text = "自在星球预设暂不可读"
-    status_text = f"{status} · {preset_text}"
-    if error:
-        status_text = f"{status} · {error}"
-    base.put(draw, (989, 522), status_text, "small", "ra")
-    base.setting_option(draw, (35, 548, 492, 650), "常量", "跟随自在星球静态预设", requested == "constant")
-    base.setting_option(draw, (532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", requested == "immersive")
+        base.put(draw, (989, 522), "未启用厂商适配器", "small", "ra")
+        base.setting_option(draw, (35, 548, 492, 650), "未启用", "默认 · 无厂商依赖", True)
+        base.setting_option(draw, (532, 548, 990, 650), "可选适配器", "七彩虹 iGame / 自在星球", False)
 
     draw.rectangle((0, 680, base.WIDTH, base.HEIGHT), fill=0)
     draw.line((341, 691, 341, 747), fill=255, width=2)
@@ -191,7 +227,7 @@ def do_get(self):
     if parsed.path == "/screen.png":
         query = parse_qs(parsed.query)
         mode = query.get("lighting_mode", [""])[0].lower()
-        if mode in {"constant", "immersive"}:
+        if lighting_available() and mode in {"constant", "immersive"}:
             lighting.request(mode)
     original_do_get(self)
 

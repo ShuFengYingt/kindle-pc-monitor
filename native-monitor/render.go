@@ -48,6 +48,8 @@ type Metrics struct {
 }
 
 type LightingState struct {
+	Available  bool   `json:"available"`
+	Provider   string `json:"provider"`
 	Requested  string `json:"requested"`
 	Effective  string `json:"effective"`
 	Status     string `json:"status"`
@@ -552,20 +554,26 @@ func (r *Renderer) settings(state APIState, settings Settings) *image.Gray {
 	r.optionButton(img, brightnessBoxes[1], fmt.Sprintf("%d / 24", settings.Brightness), "轻触切换快捷档", true)
 	r.optionButton(img, brightnessBoxes[2], "＋", "提高 2 档", false)
 
-	lightingStatus := state.Lighting.Status
-	if lightingStatus == "" {
-		lightingStatus = "等待自在星球"
-	}
-	if state.Lighting.Error != "" {
-		lightingStatus += " · " + state.Lighting.Error
-	} else if len(state.Lighting.Color) == 3 && state.Lighting.Brightness != nil {
-		lightingStatus += fmt.Sprintf(" · 自在星球 · RGB %d/%d/%d · 亮度 %d", state.Lighting.Color[0], state.Lighting.Color[1], state.Lighting.Color[2], *state.Lighting.Brightness)
+	if !state.Lighting.Available {
+		r.text(img, 989, 522, "未启用厂商适配器", "small", "ra", 0)
+		r.optionButton(img, image.Rect(35, 548, 492, 650), "未启用", "默认 · 无厂商依赖", true)
+		r.optionButton(img, image.Rect(532, 548, 990, 650), "可选适配器", "七彩虹 iGame / 自在星球", false)
 	} else {
-		lightingStatus += " · 自在星球预设暂不可读"
+		lightingStatus := state.Lighting.Status
+		if lightingStatus == "" {
+			lightingStatus = "等待七彩虹自在星球"
+		}
+		if state.Lighting.Error != "" {
+			lightingStatus += " · " + state.Lighting.Error
+		} else if len(state.Lighting.Color) == 3 && state.Lighting.Brightness != nil {
+			lightingStatus += fmt.Sprintf(" · 七彩虹自在星球 · RGB %d/%d/%d · 亮度 %d", state.Lighting.Color[0], state.Lighting.Color[1], state.Lighting.Color[2], *state.Lighting.Brightness)
+		} else {
+			lightingStatus += " · 七彩虹自在星球预设暂不可读"
+		}
+		r.text(img, 989, 522, lightingStatus, "small", "ra", 0)
+		r.optionButton(img, image.Rect(35, 548, 492, 650), "常量", "跟随自在星球静态预设", settings.LightingMode == "constant")
+		r.optionButton(img, image.Rect(532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", settings.LightingMode == "immersive")
 	}
-	r.text(img, 989, 522, lightingStatus, "small", "ra", 0)
-	r.optionButton(img, image.Rect(35, 548, 492, 650), "常量", "跟随自在星球静态预设", settings.LightingMode == "constant")
-	r.optionButton(img, image.Rect(532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", settings.LightingMode == "immersive")
 	return img
 }
 

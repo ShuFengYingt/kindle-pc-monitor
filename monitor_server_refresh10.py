@@ -19,7 +19,7 @@ def render_settings(
     draw.rectangle((0, 0, base.WIDTH, 68), fill=0)
     base.put(draw, (20, 34), "‹ 返回总览", "body", "lm", 255)
     draw.line((158, 11, 158, 57), fill=255, width=2)
-    base.put(draw, (184, 34), "显示、刷新与灯光", "header", "lm", 255)
+    base.put(draw, (184, 34), "显示、刷新与扩展", "header", "lm", 255)
     base.put(draw, (1002, 34), "设置保存在 Kindle", "small", "rm", 255)
 
     base.put(draw, (35, 87), "全屏刷新间隔", "body")
@@ -55,18 +55,23 @@ def render_settings(
         base.setting_option(draw, box, title, subtitle, active)
 
     requested, effective, status, error = ui.lighting.snapshot()
-    _, color, igame_brightness = ui.read_igame_preset()
-    base.put(draw, (35, 522), "电脑灯光", "body")
-    if color is not None and igame_brightness is not None:
-        preset_text = f"自在星球 · RGB {color[0]}/{color[1]}/{color[2]} · 亮度 {igame_brightness}"
+    _, color, igame_brightness = ui.read_igame_preset() if ui.lighting_available() else ("unknown", None, None)
+    base.put(draw, (35, 522), "外设灯光（可选）", "body")
+    if ui.lighting_available():
+        if color is not None and igame_brightness is not None:
+            preset_text = f"七彩虹自在星球 · RGB {color[0]}/{color[1]}/{color[2]} · 亮度 {igame_brightness}"
+        else:
+            preset_text = "七彩虹自在星球预设暂不可读"
+        status_text = f"{status} · {preset_text}"
+        if error:
+            status_text = f"{status} · {error}"
+        base.put(draw, (989, 522), status_text, "small", "ra")
+        base.setting_option(draw, (35, 548, 492, 650), "常量", "跟随自在星球静态预设", requested == "constant")
+        base.setting_option(draw, (532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", requested == "immersive")
     else:
-        preset_text = "自在星球预设暂不可读"
-    status_text = f"{status} · {preset_text}"
-    if error:
-        status_text = f"{status} · {error}"
-    base.put(draw, (989, 522), status_text, "small", "ra")
-    base.setting_option(draw, (35, 548, 492, 650), "常量", "跟随自在星球静态预设", requested == "constant")
-    base.setting_option(draw, (532, 548, 990, 650), "沉浸", "屏幕取色 · 全局同步", requested == "immersive")
+        base.put(draw, (989, 522), "未启用厂商适配器", "small", "ra")
+        base.setting_option(draw, (35, 548, 492, 650), "未启用", "默认 · 无厂商依赖", True)
+        base.setting_option(draw, (532, 548, 990, 650), "可选适配器", "七彩虹 iGame / 自在星球", False)
 
     draw.rectangle((0, 680, base.WIDTH, base.HEIGHT), fill=0)
     draw.line((341, 691, 341, 747), fill=255, width=2)

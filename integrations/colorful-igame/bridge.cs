@@ -11,7 +11,7 @@ using iGameAPI.Contracts;
 using iGameAPI.Contracts.LED;
 using iGameCenter.Contracts.LED;
 
-internal static class IGameLightingBridge
+internal static class ColorfulIGameLightingBridge
 {
     private const string InstallDir = @"C:\Program Files\iGameCenter";
     private const string PipeName = "iGameCenter.LEDService";

@@ -1,6 +1,6 @@
 param(
     [int]$Port = 8765,
-    [switch]$EnableLighting
+    [switch]$EnableColorfulLighting
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,16 +57,18 @@ try {
 
     & (Join-Path $root 'setup-monitor-firewall-admin.ps1') -Port $Port
 
-    if ($EnableLighting) {
-        & (Join-Path $root 'setup-lighting-tasks-admin.ps1')
+    if ($EnableColorfulLighting) {
+        & (Join-Path $root 'integrations\colorful-igame\setup-admin.ps1')
         if ($LASTEXITCODE -ne 0) {
-            throw 'iGame lighting task setup failed.'
+            throw 'The optional Colorful iGame/自在星球 adapter setup failed.'
         }
     }
     else {
         foreach ($name in 'KindleMonitor-Light-Constant','KindleMonitor-Light-Immersive') {
             Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
         }
+        Remove-Item -LiteralPath 'C:\Program Files\KindleMonitor\igame-lighting-bridge.exe' -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath 'C:\ProgramData\KindleMonitor\lighting-status.json' -Force -ErrorAction SilentlyContinue
     }
 
     Start-ScheduledTask -TaskName 'KindleMonitor-AIDA64'
@@ -75,7 +77,7 @@ try {
     [pscustomobject]@{
         ok = $true
         port = $Port
-        lighting = [bool]$EnableLighting
+        lighting_provider = if ($EnableColorfulLighting) { 'colorful_igame' } else { 'none' }
         aida_backup = [string]$optimization.BackupPath
     } | ConvertTo-Json | Set-Content -LiteralPath $resultPath -Encoding UTF8
     exit 0
